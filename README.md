@@ -19,6 +19,12 @@ See the live preview on the project website.
 - Xcode command line tools (to build from source)
 - Your Google account added in System Settings, Internet Accounts, with Calendars turned on
 
+## Install with Homebrew
+
+```bash
+brew install --cask gitSambhal/tap/next-meeting
+```
+
 ## Build and install
 
 ```bash
