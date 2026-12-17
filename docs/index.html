@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/png" href="assets/app-icon.png">
+<link rel="apple-touch-icon" href="assets/app-icon.png">
 <title>Next Meeting: your meetings in the Mac menu bar</title>
 <meta name="description" content="Next Meeting shows how many meetings you have left today, warns you before they start, and gives you a one-click Join button. It reads Google Calendar through macOS.">
 <script>
@@ -36,6 +38,7 @@
   a { color: inherit; }
   .wrap { max-width: 980px; margin: 0 auto; padding: 0 24px; }
   header { padding: 20px 0; display: flex; justify-content: space-between; align-items: center; }
+  .brand img { vertical-align: middle; margin-right: 6px; }
   .brand { font-weight: 700; letter-spacing: -0.02em; font-size: 18px; text-decoration: none; }
   header nav a { color: var(--muted); text-decoration: none; margin-left: 20px; font-size: 14px; }
   header nav a:hover { color: var(--text); }
@@ -201,7 +204,7 @@
 <body>
 <div class="wrap">
   <header>
-    <a class="brand" href="#">Next Meeting</a>
+    <a class="brand" href="#"><img src="assets/app-icon.png" alt="" width="30" height="30"> Next Meeting</a>
     <nav><a href="#features">Features</a><a href="#install">Install</a><a href="#privacy">Privacy</a>
       <a href="https://github.com/gitSambhal/next-meeting">GitHub</a><button class="theme" id="theme" aria-label="Switch between light and dark mode" title="Light / dark"></button></nav>
   </header>

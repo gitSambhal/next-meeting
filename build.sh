@@ -9,6 +9,7 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$(swift build -c release --show-bin-path)/NextMeeting" "$APP/Contents/MacOS/NextMeeting"
 cp Info.plist "$APP/Contents/Info.plist"
+cp Icon/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 codesign --force --sign - "$APP"
 echo "Built $APP"
 if [[ "${1:-}" == "install" ]]; then

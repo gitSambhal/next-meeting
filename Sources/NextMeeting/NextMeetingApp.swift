@@ -8,6 +8,10 @@ struct NextMeetingApp: App {
 
     init() {
         let args = CommandLine.arguments
+        if let i = args.firstIndex(of: "--icon"), args.count > i + 1 {
+            AppIconRenderer.render(to: args[i + 1])
+            exit(0)
+        }
         if let i = args.firstIndex(of: "--snapshot"), args.count > i + 2 {
             Snapshot.render(kind: args[i + 1], path: args[i + 2])
             exit(0)

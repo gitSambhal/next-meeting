@@ -1,3 +1,5 @@
+<img src="docs/assets/app-icon.png" width="96" align="right" alt="Next Meeting icon">
+
 # Next Meeting
 
 A Mac menu bar app that shows your meetings for today and the next 7 days.
