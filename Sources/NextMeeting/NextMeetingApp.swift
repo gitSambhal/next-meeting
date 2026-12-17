@@ -62,21 +62,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             }
             .store(in: &bag)
 
+        // objectWillChange fires before the value changes. Waiting a moment also joins bursts of changes.
         store.objectWillChange
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in
-                // objectWillChange fires before the value changes. Wait one turn.
-                DispatchQueue.main.async { self?.refreshIcon() }
-            }
+            .debounce(for: .milliseconds(40), scheduler: DispatchQueue.main)
+            .sink { [weak self] _ in self?.refreshIcon() }
             .store(in: &bag)
         refreshIcon()
     }
 
+    private var lastIconFingerprint = ""
+
+    /// Draw the icon only when what it shows has changed.
     private func refreshIcon() {
         guard let button = item.button else { return }
-        let icon = MenuIcon.render(store: store)
-        button.image = icon.image
-        button.toolTip = icon.tooltip
+        let spec = MenuIcon.spec(store: store)
+        guard spec.fingerprint != lastIconFingerprint else { return }
+        lastIconFingerprint = spec.fingerprint
+        button.image = MenuIcon.image(for: spec)
+        button.toolTip = spec.tooltip
     }
 
     // The built-in transient behavior stops working after the ⋯ menu opens and closes.
@@ -90,6 +93,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     }
 
     func popoverDidClose(_ notification: Notification) {
+        store.popoverVisible = false
         if let m = outsideClickMonitor { NSEvent.removeMonitor(m) }
         outsideClickMonitor = nil
     }
@@ -107,7 +111,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         if popover.isShown {
             popover.performClose(nil)
         } else {
+            // Show fresh data at once, and ask macOS to sync Google Calendar now.
             store.reload()
+            store.refreshSources(force: true)
+            store.popoverVisible = true
             NSApp.activate(ignoringOtherApps: true)
             popover.show(relativeTo: sender.bounds, of: sender, preferredEdge: .minY)
         }

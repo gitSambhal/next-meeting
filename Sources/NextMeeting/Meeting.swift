@@ -8,6 +8,9 @@ struct Guest: Equatable, Identifiable {
     let id = UUID()
     let name: String
     let reply: Reply
+
+    /// The id is random per object. Ignore it, so a reload of unchanged data compares equal.
+    static func == (a: Guest, b: Guest) -> Bool { a.name == b.name && a.reply == b.reply }
 }
 
 struct Meeting: Identifiable, Equatable {

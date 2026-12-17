@@ -94,32 +94,43 @@ struct JoinPill: View {
 }
 
 enum MenuIcon {
+    struct Spec {
+        let fingerprint: String  // same fingerprint means the same picture
+        let tooltip: String
+        let template: Bool
+        let content: () -> AnyView
+    }
+
+    /// Decide what the icon must show. This is cheap. Drawing the picture is not, so callers
+    /// compare `fingerprint` and draw only when it changed.
     @MainActor
-    static func render(store: CalendarStore) -> (image: NSImage?, tooltip: String) {
+    static func spec(store: CalendarStore) -> Spec {
         let heroSnoozed = store.hero.map { store.snoozeEnd($0) != nil } ?? false
         let state: Phase? = heroSnoozed ? nil : (store.live != nil ? .live : (store.soon != nil ? .soon : nil))
-        let content: AnyView
-        var template = false
-        var tooltip = "Next Meeting"
 
         if let m = store.joinable {
             let phase = m.phase(at: store.now)
             let cd = phase == .live ? nil : shortDuration(m.start.timeIntervalSince(store.now))
-            content = AnyView(JoinPill(phase: phase, countdown: cd))
-            tooltip = "Join \(m.title)\nRight-click for the agenda"
-        } else {
-            let number = store.access != .granted ? "!" : (store.remaining == 0 ? "" : "\(store.remaining)")
-            var cd: String? = nil
-            if state == .soon, let s = store.soon { cd = shortDuration(s.start.timeIntervalSince(store.now)) }
-            content = AnyView(CalendarGlyph(text: number, state: state, countdown: cd))
-            template = (state == nil)
-            tooltip = store.remaining == 0 ? "No meetings left today" : "\(store.remaining) meetings left today"
+            return Spec(fingerprint: "join|\(phase)|\(cd ?? "")",
+                        tooltip: "Join \(m.title)\nRight-click for the agenda",
+                        template: false,
+                        content: { AnyView(JoinPill(phase: phase, countdown: cd)) })
         }
+        let number = store.access != .granted ? "!" : (store.remaining == 0 ? "" : "\(store.remaining)")
+        var cd: String? = nil
+        if state == .soon, let s = store.soon { cd = shortDuration(s.start.timeIntervalSince(store.now)) }
+        return Spec(fingerprint: "glyph|\(number)|\(String(describing: state))|\(cd ?? "")",
+                    tooltip: store.remaining == 0 ? "No meetings left today" : "\(store.remaining) meetings left today",
+                    template: state == nil,
+                    content: { AnyView(CalendarGlyph(text: number, state: state, countdown: cd)) })
+    }
 
-        let renderer = ImageRenderer(content: content)
+    @MainActor
+    static func image(for spec: Spec) -> NSImage? {
+        let renderer = ImageRenderer(content: spec.content())
         renderer.scale = NSScreen.main?.backingScaleFactor ?? 2
         let image = renderer.nsImage
-        image?.isTemplate = template
-        return (image, tooltip)
+        image?.isTemplate = spec.template
+        return image
     }
 }

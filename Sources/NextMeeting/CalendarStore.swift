@@ -25,12 +25,22 @@ final class CalendarStore: ObservableObject {
         let saved = UserDefaults.standard.integer(forKey: "joinLeadMinutes")
         return CalendarStore.joinLeadChoices.contains(saved) ? saved : 1
     }() {
-        didSet { UserDefaults.standard.set(joinLeadMinutes, forKey: "joinLeadMinutes") }
+        didSet {
+            UserDefaults.standard.set(joinLeadMinutes, forKey: "joinLeadMinutes")
+            scheduleTick()
+        }
     }
 
     private let store = EKEventStore()
-    private var timer: Timer?
-    private var tick = 0
+    private var tickTimer: Timer?
+    private var reloadWork: DispatchWorkItem?
+    private var lastReload = Date.distantPast
+    private var lastSourceRefresh = Date.distantPast
+
+    /// Set by the app while the agenda is open. The agenda needs smoother progress.
+    var popoverVisible = false {
+        didSet { if popoverVisible != oldValue { scheduleTick() } }
+    }
 
     init(demo: [Meeting]? = nil) {
         if let demo {
@@ -38,17 +48,22 @@ final class CalendarStore: ObservableObject {
             access = .granted
             return
         }
-        let center = NotificationCenter.default
-        center.addObserver(forName: .EKEventStoreChanged, object: store, queue: .main) { [weak self] _ in
-            Task { @MainActor in self?.reload() }
+        // 1. Any change in the calendar database: a new, moved, edited or deleted meeting.
+        //    Changes often come in bursts, so wait a moment and reload once.
+        NotificationCenter.default.addObserver(forName: .EKEventStoreChanged, object: store, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.requestReload() }
         }
-        NSWorkspace.shared.notificationCenter.addObserver(
-            forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
-        ) { [weak self] _ in
-            Task { @MainActor in self?.reload() }
+        // 2. The Mac wakes, unlocks, or the clock, time zone or date changes.
+        let ws = NSWorkspace.shared.notificationCenter
+        for name in [NSWorkspace.didWakeNotification, NSWorkspace.sessionDidBecomeActiveNotification] {
+            ws.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                Task { @MainActor in self?.refreshSources(force: true); self?.requestReload() }
+            }
         }
-        timer = Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.onTick() }
+        for name in [Notification.Name.NSSystemClockDidChange, .NSSystemTimeZoneDidChange, .NSCalendarDayChanged] {
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                Task { @MainActor in self?.requestReload() }
+            }
         }
         Task { await requestAccess() }
     }
@@ -61,22 +76,78 @@ final class CalendarStore: ObservableObject {
             access = .denied
         }
         reload()
+        scheduleTick()
+    }
+
+    /// Ask macOS to sync the calendar accounts (Google included) with their servers.
+    /// macOS decides how fast new data arrives. This only asks it to check now.
+    func refreshSources(force: Bool = false) {
+        guard access == .granted else { return }
+        if !force && Date().timeIntervalSince(lastSourceRefresh) < 120 { return }
+        lastSourceRefresh = Date()
+        store.refreshSourcesIfNecessary()
+    }
+
+    /// Reload soon. Many change notices in a row cause one reload.
+    func requestReload() {
+        reloadWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in self?.reload() }
+        reloadWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: work)
+    }
+
+    // MARK: Adaptive clock
+
+    /// Wake only when something can change: a state boundary, a snooze end, or the next minute step.
+    /// An idle day wakes about once a minute. Near a meeting it wakes at each minute step.
+    /// With the agenda open it wakes every 10 seconds, so the progress bar moves.
+    private func scheduleTick() {
+        tickTimer?.invalidate()
+        let t = Date()
+        var delay: TimeInterval = 60
+        let lead = TimeInterval(joinLeadMinutes * 60)
+        let busy = popoverVisible
+        for m in meetings where m.end > t {
+            for boundary in [m.start.addingTimeInterval(-Meeting.soonWindow), m.start.addingTimeInterval(-lead), m.start, m.end] where boundary > t {
+                delay = min(delay, boundary.timeIntervalSince(t))
+            }
+            // Within the soon window the menu bar shows a countdown in whole minutes. Wake at each minute step.
+            let untilStart = m.start.timeIntervalSince(t)
+            if untilStart > 0 && untilStart <= Meeting.soonWindow {
+                let toNextMinute = untilStart.truncatingRemainder(dividingBy: 60)
+                delay = min(delay, toNextMinute < 0.5 ? 60 : toNextMinute)
+            }
+        }
+        for until in snoozedUntil.values where until > t { delay = min(delay, until.timeIntervalSince(t)) }
+        if busy { delay = min(delay, 10) }
+        delay = max(delay, 0.5)
+
+        let timer = Timer(timeInterval: delay + 0.05, repeats: false) { [weak self] _ in
+            Task { @MainActor in self?.onTick() }
+        }
+        timer.tolerance = min(delay * 0.1, 2)
+        RunLoop.main.add(timer, forMode: .common)
+        tickTimer = timer
     }
 
     private func onTick() {
-        now = Date()
-        tick += 1
-        if tick % 6 == 0 { reload() }
+        let t = Date()
+        now = t
+        refreshSources()
+        if t.timeIntervalSince(lastReload) >= 60 { reload() }   // safety net
+        scheduleTick()
     }
 
     func reload() {
-        now = Date()
+        reloadWork?.cancel()
+        lastReload = Date()
+        now = lastReload
         guard access == .granted else { return }
         let cal = Calendar.current
         let start = cal.startOfDay(for: now)
         guard let end = cal.date(byAdding: .day, value: 8, to: start) else { return }
         let predicate = store.predicateForEvents(withStart: start, end: end, calendars: nil)
-        meetings = store.events(matching: predicate)
+        let fresh: [Meeting] = store.events(matching: predicate)
             .filter { !$0.isAllDay && $0.status != .canceled && !isDeclined($0) }
             .sorted { $0.startDate < $1.startDate }
             .map { event in
@@ -99,6 +170,15 @@ final class CalendarStore: ObservableObject {
                     }
                 )
             }
+        // Publish only a real change. This keeps the menu bar and agenda from redrawing for nothing.
+        if fresh != meetings {
+            meetings = fresh
+            // Forget joined and snoozed marks of meetings that no longer exist.
+            let ids = Set(fresh.map { $0.id })
+            joined = joined.intersection(ids)
+            snoozedUntil = snoozedUntil.filter { ids.contains($0.0) }
+        }
+        scheduleTick()
     }
 
     private static func reply(_ s: EKParticipantStatus) -> Guest.Reply {
@@ -161,6 +241,7 @@ final class CalendarStore: ObservableObject {
     /// Hide the Join button for one meeting for a while. It comes back when the time ends.
     func snooze(_ meeting: Meeting, minutes: Int) {
         snoozedUntil[meeting.id] = Date().addingTimeInterval(TimeInterval(minutes * 60))
+        scheduleTick()
     }
 
     func unsnooze(_ meeting: Meeting) { snoozedUntil[meeting.id] = nil }
