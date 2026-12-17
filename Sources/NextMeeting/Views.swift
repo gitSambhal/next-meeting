@@ -580,6 +580,8 @@ struct FooterView: View {
                 // ImageRenderer cannot draw a Menu. Draw its label instead.
                 Image(systemName: "ellipsis")
             } else { Menu {
+                Button("Next Meeting \(AppInfo.versionText)") {}.disabled(true)
+                Divider()
                 Toggle("Launch at login", isOn: Binding(
                     get: { launchAtLogin },
                     set: { setLaunchAtLogin($0) }
@@ -782,5 +784,16 @@ struct WideButtonStyle: ButtonStyle {
             .padding(.vertical, 7)
             .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(fill))
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
+    }
+}
+
+
+enum AppInfo {
+    /// For example "version 1.0.1 (2)".
+    static var versionText: String {
+        let info = Bundle.main.infoDictionary
+        let v = info?["CFBundleShortVersionString"] as? String ?? "?"
+        let b = info?["CFBundleVersion"] as? String ?? "?"
+        return "version \(v) (\(b))"
     }
 }
