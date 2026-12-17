@@ -1,6 +1,8 @@
-<img src="docs/assets/app-icon.png" width="96" align="right" alt="Next Meeting icon">
+<img src="docs/assets/app-icon.png" width="96" align="right" alt="Suhail Akhtar's Next Meeting icon">
 
-# Next Meeting
+# Suhail Akhtar's Next Meeting
+
+Made by [Suhail Akhtar](https://github.com/gitSambhal).
 
 A Mac menu bar app that shows your meetings for today and the next 7 days.
 It reads Google Calendar through the macOS Calendar app.

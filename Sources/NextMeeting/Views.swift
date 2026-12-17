@@ -546,7 +546,7 @@ struct PermissionView: View {
         VStack(spacing: 10) {
             Image(systemName: "lock.fill").font(.system(size: 22)).foregroundStyle(.secondary)
             Text("Calendar access is off").font(.system(size: 13, weight: .semibold))
-            Text("Allow Next Meeting in System Settings, Privacy & Security, Calendars.")
+            Text("Allow Suhail Akhtar's Next Meeting in System Settings, Privacy & Security, Calendars.")
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -580,7 +580,7 @@ struct FooterView: View {
                 // ImageRenderer cannot draw a Menu. Draw its label instead.
                 Image(systemName: "ellipsis")
             } else { Menu {
-                Button("Next Meeting \(AppInfo.versionText)") {}.disabled(true)
+                Button("Suhail Akhtar's Next Meeting \(AppInfo.versionText)") {}.disabled(true)
                 Divider()
                 Toggle("Launch at login", isOn: Binding(
                     get: { launchAtLogin },
@@ -608,7 +608,7 @@ struct FooterView: View {
                 Button("Add test meeting (in 2 min)") { store.addTestMeeting() }
                 Button("Remove test meetings") { store.removeTestMeetings() }
                 Divider()
-                Button("Quit Next Meeting") { NSApplication.shared.terminate(nil) }
+                Button("Quit") { NSApplication.shared.terminate(nil) }
             } label: {
                 Image(systemName: "ellipsis")
             }
