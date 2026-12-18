@@ -164,7 +164,7 @@ struct HeaderView: View {
             if heroSnoozed { return ("Snoozed", .secondary) }
             if store.live != nil { return ("Live now", Palette.live) }
             if store.soon != nil { return ("Starting soon", Palette.soon) }
-            if store.remaining == 0 { return ("All done", .secondary) }
+            if store.remaining == 0 { return (store.activeToday.isEmpty ? "All done" : "No calls left", .secondary) }
             return ("\(store.remaining) left", Palette.accent)
         }()
         HStack(spacing: 6) {

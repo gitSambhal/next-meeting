@@ -33,6 +33,7 @@ enum Snapshot {
         icon("joined", "2", .live, nil)
         write(JoinPill(phase: .soon, countdown: "1m").padding(2), scale: 8, to: "\(path)/icon-join-soon.png")
         write(JoinPill(phase: .live, countdown: nil).padding(2), scale: 8, to: "\(path)/icon-join-live.png")
+        write(JoinPill(phase: .live, countdown: nil, extra: 1).padding(2), scale: 8, to: "\(path)/icon-join-more.png")
     }
 
     @MainActor

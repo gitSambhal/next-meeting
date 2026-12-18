@@ -27,6 +27,19 @@ struct Meeting: Identifiable, Equatable {
     var notes: String? = nil
     var organizer: String? = nil
     var guests: [Guest] = []
+    /// Your own reply. Nil when the meeting has no guests (your own event).
+    var myReply: Guest.Reply? = nil
+    /// When the event was created in the calendar. An earlier date means the invite came first.
+    var created: Date? = nil
+
+    /// Lower comes first. Accepted meetings come before tentative ones, and those before unanswered ones.
+    var replyRank: Int {
+        switch myReply {
+        case nil, .accepted?: return 0
+        case .tentative?: return 1
+        default: return 2
+        }
+    }
 
     static let soonWindow: TimeInterval = 15 * 60
 

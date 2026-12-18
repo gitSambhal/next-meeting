@@ -167,7 +167,9 @@ final class CalendarStore: ObservableObject {
                     organizer: event.organizer.flatMap { $0.isCurrentUser ? "You" : $0.name },
                     guests: (event.attendees ?? []).filter { !$0.isCurrentUser || (event.attendees?.count ?? 0) > 1 }.map {
                         Guest(name: $0.isCurrentUser ? "You" : ($0.name ?? "Guest"), reply: Self.reply($0.participantStatus))
-                    }
+                    },
+                    myReply: event.attendees?.first(where: { $0.isCurrentUser }).map { Self.reply($0.participantStatus) },
+                    created: event.creationDate
                 )
             }
         // Publish only a real change. This keeps the menu bar and agenda from redrawing for nothing.
@@ -222,15 +224,24 @@ final class CalendarStore: ObservableObject {
     var restToday: [Meeting] { activeToday.filter { $0.id != hero?.id } }
     var pastToday: [Meeting] { today.filter { $0.phase(at: now) == .past } }
     var activeToday: [Meeting] { today.filter { $0.phase(at: now) != .past } }
-    var remaining: Int { activeToday.count }
+    /// Meetings left today that have a join link. The menu bar number counts only these.
+    var remaining: Int { activeToday.filter { $0.joinURL != nil }.count }
     var live: Meeting? { activeToday.first { $0.phase(at: now) == .live } }
     var soon: Meeting? { activeToday.first { $0.phase(at: now) == .soon } }
 
     /// A live meeting, or one that starts soon, that has a link and that you did not join yet.
-    var joinable: Meeting? {
-        activeToday.first {
+    var joinable: Meeting? { joinableMeetings.first }
+
+    /// Every meeting the Join button can open now, best first.
+    /// Order: earlier start, then accepted before tentative before unanswered, then the older invite.
+    var joinableMeetings: [Meeting] {
+        activeToday.filter {
             $0.joinURL != nil && !joined.contains($0.id) && snoozeEnd($0) == nil
                 && ($0.phase(at: now) == .live || $0.start.timeIntervalSince(now) <= TimeInterval(joinLeadMinutes * 60))
+        }.sorted {
+            if $0.start != $1.start { return $0.start < $1.start }
+            if $0.replyRank != $1.replyRank { return $0.replyRank < $1.replyRank }
+            return ($0.created ?? .distantFuture) < ($1.created ?? .distantFuture)
         }
     }
 

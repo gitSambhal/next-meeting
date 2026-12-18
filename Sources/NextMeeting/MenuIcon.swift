@@ -76,6 +76,7 @@ struct CalendarGlyph: View {
 struct JoinPill: View {
     let phase: Phase
     let countdown: String?
+    var extra: Int = 0   // other meetings that you can join too
 
     var body: some View {
         HStack(spacing: 4) {
@@ -83,6 +84,13 @@ struct JoinPill: View {
             Text(countdown.map { "Join · \($0)" } ?? "Join")
                 .font(.system(size: 12, weight: .bold, design: .rounded))
                 .monospacedDigit()
+            if extra > 0 {
+                Text("+\(extra)")
+                    .font(.system(size: 10, weight: .heavy, design: .rounded))
+                    .padding(.horizontal, 4)
+                    .frame(height: 13)
+                    .background(Capsule().fill(.white.opacity(0.28)))
+            }
         }
         .foregroundStyle(.white)
         .padding(.horizontal, 9)
@@ -111,16 +119,18 @@ enum MenuIcon {
         if let m = store.joinable {
             let phase = m.phase(at: store.now)
             let cd = phase == .live ? nil : shortDuration(m.start.timeIntervalSince(store.now))
-            return Spec(fingerprint: "join|\(phase)|\(cd ?? "")",
-                        tooltip: "Join \(m.title)\nRight-click for the agenda",
+            let extra = store.joinableMeetings.count - 1
+            let more = extra > 0 ? "\n\(extra) more to join after this one" : ""
+            return Spec(fingerprint: "join|\(phase)|\(cd ?? "")|\(extra)",
+                        tooltip: "Join \(m.title)\(more)\nRight-click for the agenda",
                         template: false,
-                        content: { AnyView(JoinPill(phase: phase, countdown: cd)) })
+                        content: { AnyView(JoinPill(phase: phase, countdown: cd, extra: extra)) })
         }
         let number = store.access != .granted ? "!" : (store.remaining == 0 ? "" : "\(store.remaining)")
         var cd: String? = nil
         if state == .soon, let s = store.soon { cd = shortDuration(s.start.timeIntervalSince(store.now)) }
         return Spec(fingerprint: "glyph|\(number)|\(String(describing: state))|\(cd ?? "")",
-                    tooltip: store.remaining == 0 ? "No meetings left today" : "\(store.remaining) meetings left today",
+                    tooltip: store.remaining == 0 ? "No meetings with a link left today" : "\(store.remaining) meetings with a link left today",
                     template: state == nil,
                     content: { AnyView(CalendarGlyph(text: number, state: state, countdown: cd)) })
     }
