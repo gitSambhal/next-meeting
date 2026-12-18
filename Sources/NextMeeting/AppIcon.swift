@@ -66,3 +66,50 @@ enum AppIconRenderer {
         }
     }
 }
+
+
+/// A 1600x840 banner for sharing. Uses the real screenshots in docs/assets.
+struct BannerArt: View {
+    let assets: String
+    private func img(_ n: String) -> Image {
+        Image(nsImage: NSImage(contentsOfFile: "\(assets)/\(n)") ?? NSImage())
+    }
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [Color(red: 0.06, green: 0.08, blue: 0.20), Color(red: 0.20, green: 0.16, blue: 0.55)],
+                           startPoint: .topLeading, endPoint: .bottomTrailing)
+            HStack(spacing: 60) {
+                VStack(alignment: .leading, spacing: 22) {
+                    img("app-icon.png").resizable().frame(width: 120, height: 120)
+                    Text("Next Meeting")
+                        .font(.system(size: 76, weight: .heavy, design: .rounded)).foregroundStyle(.white)
+                    Text("Your meetings in the Mac menu bar.\nOne click to join.")
+                        .font(.system(size: 34, weight: .medium, design: .rounded)).foregroundStyle(.white.opacity(0.8))
+                    HStack(spacing: 14) {
+                        img("icon-join-live.png").resizable().scaledToFit().frame(height: 64)
+                        Text("brew install --cask gitSambhal/tap/next-meeting")
+                            .font(.system(size: 22, weight: .semibold, design: .monospaced)).foregroundStyle(.white.opacity(0.9))
+                    }
+                    .padding(.top, 8)
+                }
+                img("pop-live-dark.png").resizable().scaledToFit().frame(height: 700)
+                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    .shadow(color: .black.opacity(0.5), radius: 30, y: 16)
+            }
+            .padding(.horizontal, 90)
+        }
+        .frame(width: 1600, height: 840)
+    }
+}
+
+extension AppIconRenderer {
+    @MainActor
+    static func renderBanner(assets: String, to path: String) {
+        let r = ImageRenderer(content: BannerArt(assets: assets))
+        r.scale = 1
+        if let img = r.nsImage, let tiff = img.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff),
+           let png = rep.representation(using: .png, properties: [:]) {
+            try? png.write(to: URL(fileURLWithPath: path))
+        }
+    }
+}

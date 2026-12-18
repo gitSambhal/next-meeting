@@ -67,7 +67,7 @@
   .card h3 { margin: 12px 0 6px; font-size: 16px; }
   .card p { margin: 0; color: var(--muted); font-size: 14px; }
   .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
-  .states { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .states { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; }
   .state { text-align: center; }
   .state .tile { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; height: 84px;
     display: flex; align-items: center; justify-content: center; margin-bottom: 10px; }
@@ -233,12 +233,15 @@
     <h2>Built for the next five minutes</h2>
     <p class="sub">Every cue answers one question: what do I need to do right now?</p>
     <div class="grid">
-      <div class="card"><span class="dot" style="background:var(--blue)"></span><h3>Count in the menu bar</h3><p>The icon shows how many meetings are left today. A checkmark means you are done.</p></div>
+      <div class="card"><span class="dot" style="background:var(--blue)"></span><h3>Count in the menu bar</h3><p>The icon shows how many meetings with a join link are left today. A checkmark means you are done.</p></div>
       <div class="card"><span class="dot" style="background:var(--amber)"></span><h3>Early warning</h3><p>The icon turns amber with a countdown in the 15 minutes before a meeting.</p></div>
       <div class="card"><span class="dot" style="background:var(--green)"></span><h3>One-click Join</h3><p>The icon becomes a Join button shortly before the start. One click opens Meet, Zoom, Teams or Webex. You choose when: 1, 2, 5 or 10 minutes before.</p></div>
       <div class="card"><span class="dot" style="background:#7a6cff"></span><h3>Live progress</h3><p>The top card shows a progress bar for the meeting that runs now, or for the one that comes next.</p></div>
       <div class="card"><span class="dot" style="background:#ff5c8a"></span><h3>The next 7 days</h3><p>Later meetings sit in day sections. Finished meetings fold away.</p></div>
       <div class="card"><span class="dot" style="background:#2bc4c4"></span><h3>Details on click</h3><p>Click a meeting to see guests and replies, the organizer, the location and a short description. Snooze hides the Join button for a while.</p></div>
+      <div class="card"><span class="dot" style="background:var(--green)"></span><h3>Two meetings at once</h3><p>The Join button shows a +1 badge when a second meeting is ready. Equal start times go to the meeting you accepted, then the older invite.</p></div>
+      <div class="card"><span class="dot" style="background:var(--blue)"></span><h3>Always current</h3><p>A new, moved or deleted meeting shows within a second. The app asks macOS to sync Google Calendar when you open the agenda.</p></div>
+      <div class="card"><span class="dot" style="background:var(--amber)"></span><h3>Light on your Mac</h3><p>The app wakes about once a minute on a quiet day. It draws the menu bar icon only when the picture changes.</p></div>
     </div>
   </section>
 
@@ -250,6 +253,7 @@
       <div class="state"><div class="tile"><span class="mi"><img src="assets/icon-soon.png" alt=""></span></div><b>Starting soon</b><span>Countdown in amber</span></div>
       <div class="state"><div class="tile"><span class="mi"><img src="assets/icon-join-soon.png" alt=""></span></div><b>Join window</b><span>1 to 10 min before (you choose)</span></div>
       <div class="state"><div class="tile"><span class="mi"><img src="assets/icon-join-live.png" alt=""></span></div><b>Live</b><span>Click to join</span></div>
+      <div class="state"><div class="tile"><span class="mi"><img src="assets/icon-join-more.png" alt=""></span></div><b>Two at once</b><span>+1 badge, join one then the next</span></div>
     </div>
   </section>
 
